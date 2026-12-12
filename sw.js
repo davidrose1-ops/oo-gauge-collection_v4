@@ -1,4 +1,4 @@
-const CACHE_NAME = "oo-gauge-colection-v2-cache-1";
+const CACHE_NAME = "oo-gauge-collection-v4-cache-1";
 const APP_SHELL = [
   "./",
   "./index.html",
