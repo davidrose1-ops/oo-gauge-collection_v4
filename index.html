@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172b3a">
+<meta name="description" content="Offline OO gauge model railway collection catalogue">
+<title>OO Gauge Colection V2</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--navy:#172b3a;--blue:#28536b;--gold:#d3a64d;--bg:#f2f4f5;--card:#fff;--text:#17232c;--muted:#687780;--border:#dce2e5;--danger:#b33b36}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+header{background:var(--navy);color:white;padding:17px 17px 13px;position:sticky;top:0;z-index:5}
+header h1{font-size:21px;margin:0 0 12px}
+header small{color:#c5d4dc}
+.search{width:100%;height:46px;border:0;border-radius:10px;padding:0 13px;font-size:16px;background:#fff;color:#17232c}
+main{max-width:900px;margin:auto;padding:12px}
+.summary{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.stat{background:white;padding:11px;border-radius:10px;border:1px solid var(--border)}
+.stat small{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+.stat strong{font-size:19px}
+.toolbar{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+button,.button{border:0;border-radius:9px;padding:11px 14px;min-height:44px;background:var(--blue);color:white;font-size:14px;font-weight:600;cursor:pointer}
+button.secondary{background:#e3e9ec;color:var(--navy)}
+button.danger{background:var(--danger)}
+button.gold{background:var(--gold);color:#202020}
+button:disabled{opacity:.5}
+.items{display:grid;gap:9px}
+.item{display:flex;gap:12px;background:white;border:1px solid var(--border);border-radius:11px;padding:10px;min-height:100px}
+.thumb{width:88px;height:88px;flex-shrink:0;border-radius:8px;object-fit:cover;background:#e9edef}
+.item-info{min-width:0;flex:1}
+.item-info h3{font-size:15px;margin:2px 0 5px}
+.item-info p{font-size:12px;color:var(--muted);margin:3px 0;overflow-wrap:anywhere}
+.item-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:7px}
+.item-actions button{min-height:35px;padding:7px 10px;font-size:12px}
+.empty{text-align:center;color:var(--muted);padding:35px 10px}
+nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(3,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:10}
+nav button{background:transparent;color:var(--muted);border-radius:8px;min-height:52px;font-size:12px}
+nav button.active{background:#e8eef1;color:var(--navy)}
+nav span{display:block;font-size:20px;margin-bottom:3px}
+.panel{background:white;padding:15px;border:1px solid var(--border);border-radius:11px;margin-bottom:12px}
+.panel h2{font-size:17px;margin:0 0 12px}
+label{display:block;font-size:12px;font-weight:bold;margin:12px 0 5px;color:#43535d}
+input,select,textarea{width:100%;min-height:44px;padding:10px;border:1px solid #cbd4d9;border-radius:8px;font:16px Arial;background:white;color:var(--text)}
+textarea{min-height:90px;resize:vertical}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.full{grid-column:1/-1}
+.form-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:17px}
+.hidden{display:none!important}
+#sheet,#photoViewer{position:fixed;inset:0;background:#0008;z-index:30;display:flex;align-items:flex-end}
+.sheet-content{background:white;width:100%;max-height:88dvh;overflow:auto;padding:20px 16px calc(20px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0}
+.sheet-content h2{margin-top:0}
+.sheet-actions{display:flex;gap:8px;margin-top:16px}
+#photoViewer{align-items:center;justify-content:center;padding:15px}
+#photoViewer img{max-width:100%;max-height:85dvh;object-fit:contain}
+#photoViewer button{position:absolute;top:20px;right:20px}
+hr{border:0;border-top:1px solid var(--border);margin:16px 0}
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+#message{position:fixed;top:12px;left:12px;right:12px;background:var(--navy);color:white;padding:13px;border-radius:9px;z-index:50;text-align:center;display:none}
+.photo-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(min-width:650px){.summary{grid-template-columns:repeat(4,1fr)}.items{grid-template-columns:1fr 1fr}}
+@media(max-width:430px){.form-grid{grid-template-columns:1fr}.full{grid-column:auto}.photo-buttons{grid-template-columns:1fr 1fr}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<header>
+<h1>🚂 OO Gauge Colection V2</h1>
+<small>UK model railway catalogue · 1:76 scale</small>
+<div style="display:flex;gap:8px;margin-top:12px">
+<input id="search" class="search" placeholder="Search number, name, class, catalogue..." autocomplete="off" aria-label="Search collection">
+<button class="secondary" type="button" onclick="openFilters()">Filter</button>
+</div>
+</header>
+<main>
+<section id="collectionPage">
+<div class="summary">
+<div class="stat"><small>LOCOMOTIVES</small><strong id="sLoco">0</strong></div>
+<div class="stat"><small>ROLLING STOCK</small><strong id="sStock">0</strong></div>
+<div class="stat"><small>TOTAL SPEND</small><strong id="sSpend">£0.00</strong></div>
+<div class="stat"><small>ESTIMATED VALUE</small><strong id="sValue">£0.00</strong></div>
+</div>
+<div class="toolbar">
+<button type="button" onclick="showForm()">＋ Add model</button>
+<button class="secondary" type="button" onclick="exportCSV()">Export CSV</button>
+</div>
+<div id="items" class="items"></div>
+</section>
+
+<section id="formPage" class="hidden">
+<div class="panel">
+<h2 id="formTitle">Add a model</h2>
+<form id="modelForm">
+<input type="hidden" id="editId">
+<div class="form-grid">
+<div><label for="category">Category *</label><select id="category" required></select></div>
+<div><label for="manufacturer">Manufacturer *</label><select id="manufacturer" required></select></div>
+<div><label for="catalogue">Catalogue / R-number</label><input id="catalogue" placeholder="R30123"></div>
+<div><label for="className">Class / type *</label><input id="className" required placeholder="Class 37, A4, Mk1 BSK"></div>
+<div><label for="runningNumber">Running number</label><input id="runningNumber" placeholder="D6700"></div>
+<div><label for="name">Name</label><input id="name" placeholder="Mallard"></div>
+<div class="full"><label for="livery">Livery</label><input id="livery" placeholder="BR Blue, GWR lined green..."></div>
+<div><label for="era">UK era</label><select id="era"></select></div>
+<div><label for="dcc">DCC status</label><select id="dcc"></select></div>
+<div id="socketWrap" class="full hidden"><label for="socket">DCC socket</label><select id="socket"></select></div>
+<div id="addressWrap"><label for="address">DCC address</label><input id="address" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 37"></div>
+<div><label for="coupling">Coupling type</label><select id="coupling"></select></div>
+<div><label for="condition">Condition</label><select id="condition"></select></div>
+<div><label for="boxed">Boxed status</label><select id="boxed"></select></div>
+<div><label for="price">Purchase price (£)</label><input id="price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div>
+<div><label for="value">Estimated value (£)</label><input id="value" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div>
+<div><label for="date">Purchase date</label><input id="date" type="date"></div>
+<div><label for="boughtFrom">Bought from</label><input id="boughtFrom" placeholder="Shop, seller..."></div>
+<div class="full"><label for="storage">Storage location</label><input id="storage" placeholder="Cabinet A, Shelf 2"></div>
+<div class="full"><label for="notes">Notes</label><textarea id="notes" placeholder="Weathering, decoder brand, sound project, maintenance..."></textarea></div>
+<div class="full">
+<label>Model photograph</label>
+<div class="photo-buttons">
+<button type="button" onclick="openCamera()">📷 Take photo</button>
+<button type="button" class="secondary" onclick="openGallery()">🖼 Choose from gallery</button>
+</div>
+<input id="cameraPhoto" type="file" accept="image/*" capture="environment" hidden>
+<input id="galleryPhoto" type="file" accept="image/*" hidden>
+<img id="photoPreview" class="hidden" alt="Selected model photograph" style="width:100%;max-height:220px;object-fit:contain;margin-top:12px;border-radius:8px">
+<button type="button" class="secondary hidden" id="removePhoto" onclick="clearPhoto()">Remove photograph</button>
+<p class="note">Photos are resized and compressed on your device before being saved in this browser.</p>
+</div>
+</div>
+<div class="form-actions">
+<button type="submit">Save model</button>
+<button type="button" class="secondary" onclick="showPage('collection')">Cancel</button>
+</div>
+</form>
+</div>
+</section>
+
+<section id="statsPage" class="hidden">
+<div class="panel">
+<h2>Collection statistics</h2>
+<div id="statsDetails"></div>
+</div>
+<div class="panel">
+<h2>Backup and restore</h2>
+<p class="note">Keep a backup somewhere safe. JSON backups can include all model photographs.</p>
+<div class="toolbar">
+<button type="button" onclick="exportJSON(true)">Export JSON + photos</button>
+<button class="secondary" type="button" onclick="exportJSON(false)">Export JSON (no photos)</button>
+<button class="secondary" type="button" onclick="exportCSV()">Export CSV</button>
+<button class="secondary" type="button" onclick="exportExcel()">Export Excel (.xlsx)</button>
+</div>
+<hr>
+<label for="jsonImport">Import JSON backup</label>
+<input type="file" id="jsonImport" accept=".json,application/json">
+<div class="toolbar">
+<button type="button" onclick="importJSON('merge')">Import / merge</button>
+<button class="danger" type="button" onclick="importJSON('replace')">Replace collection</button>
+</div>
+<hr>
+<label for="excelImport">Import Excel workbook (.xlsx, .xls, .csv)</label>
+<input type="file" id="excelImport" accept=".xlsx,.xls,.xlsm,.xml,.csv,.txt">
+<button style="margin-top:10px" type="button" onclick="importExcel()">Import Excel workbook</button>
+<p class="note">Supports multiple worksheets, including OO Steam Locos and OO Diesel Locos. Existing catalogue entries are retained; matching duplicates are skipped.</p>
+<hr>
+<button type="button" class="secondary" onclick="shareJSON()">Share JSON backup</button>
+<button type="button" class="secondary" onclick="shareCSV()">Share CSV list</button>
+<hr>
+<button type="button" class="secondary" onclick="clearSamples()">Clear sample models</button>
+<button type="button" class="danger" onclick="clearAll()">Delete entire collection</button>
+</div>
+<div class="panel">
+<h2>Storage and installation</h2>
+<p class="note" id="storageInfo">Checking storage...</p>
+<p class="note">Your records and photographs are saved locally in this browser. Export backups regularly. Clearing Chrome site data can remove your collection.</p>
+</div>
+</section>
+</main>
+
+<nav aria-label="Main navigation">
+<button class="active" id="navCollection" type="button" onclick="showPage('collection')"><span>🚂</span>Collection</button>
+<button id="navAdd" type="button" onclick="showForm()"><span>＋</span>Add</button>
+<button id="navStats" type="button" onclick="showPage('stats')"><span>📊</span>Stats / Backup</button>
+</nav>
+
+<div id="sheet" class="hidden" onclick="if(event.target===this)closeFilters()">
+<div class="sheet-content">
+<h2>Filter collection</h2>
+<label for="fCategory">Category</label><select id="fCategory"></select>
+<label for="fManufacturer">Manufacturer</label><select id="fManufacturer"></select>
+<label for="fEra">UK era</label><select id="fEra"></select>
+<label for="fDcc">DCC status</label><select id="fDcc"></select>
+<label for="fBoxed">Boxed status</label><select id="fBoxed"></select>
+<div class="sheet-actions"><button type="button" onclick="applyFilters()">Apply filters</button><button type="button" class="secondary" onclick="resetFilters()">Clear filters</button></div>
+</div>
+</div>
+<div id="photoViewer" class="hidden" onclick="if(event.target===this)closePhoto()">
+<button type="button" onclick="closePhoto()">Close ✕</button>
+<img id="largePhoto" alt="Full-size model photograph">
+</div>
+<div id="message" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const DB_NAME="OOGaugeCollectionDB", DB_VERSION=1, STORE="models";
+let db, models=[], currentPhoto=null, currentThumbnail=null, filters={};
+const $=id=>document.getElementById(id);
+const categories=["Locomotive","Coach","Wagon","Multiple Unit","Departmental"];
+const manufacturers=["Hornby","Bachmann","Accurascale","Dapol","Heljan","Rapido","Cavalex","Revolution","Hattons","Other"];
+const eras=["Era 1","Era 2","Era 3","Era 4","Era 5","Era 6","Era 7","Era 8","Era 9","Era 10","Era 11"];
+const dccOptions=["DC","DCC Ready","DCC Fitted","DCC Sound"];
+const sockets=["8-pin","21-pin MTC","PluX22","Next18"];
+const couplings=["Tension lock","NEM pocket","Kadee","Screw/3-link","Fixed bar","Other"];
+const conditions=["Mint","Near Mint","Good","Fair","Spares/Repair"];
+const boxes=["Original box","Replacement box","Unboxed"];
+const fields=["category","manufacturer","catalogue","className","runningNumber","name","livery","era","dcc","socket","address","coupling","condition","boxed","price","value","date","boughtFrom","storage","notes"];
+
+function options(id,arr,blank=true){
+  $(id).innerHTML=(blank?'<option value="">All / not specified</option>':'')+
+    arr.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");
+}
+function esc(v){
+  return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function money(v){return "£"+Number(v||0).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function openDB(){
+  return new Promise((resolve,reject)=>{
+    const r=indexedDB.open(DB_NAME,DB_VERSION);
+    r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains(STORE))d.createObjectStore(STORE,{keyPath:"id"});};
+    r.onsuccess=()=>resolve(r.result);
+    r.onerror=()=>reject(r.error);
+  });
+}
+function tx(mode="readonly"){return db.transaction(STORE,mode).objectStore(STORE);}
+function request(req){return new Promise((res,rej)=>{req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error);});}
+async function allModels(){return request(tx().getAll());}
+async function saveModel(m){return request(tx("readwrite").put(m));}
+async function deleteModel(id){return request(tx("readwrite").delete(id));}
+async function refresh(){models=await allModels();render();}
+function toast(s){
+  $("message").textContent=s;$("message").style.display="block";
+  clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("message").style.display="none",2600);
+}
+function showPage(p){
+  ["collection","form","stats"].forEach(x=>$(x+"Page").classList.toggle("hidden",x!==p));
+  ["Collection","Add","Stats"].forEach(x=>$("nav"+x).classList.remove("active"));
+  if(p==="collection"){$("navCollection").classList.add("active");render();}
+  if(p==="form")$("navAdd").classList.add("active");
+  if(p==="stats"){$("navStats").classList.add("active");renderStats();}
+}
+function showForm(m=null){
+  $("modelForm").reset();
+  $("editId").value=m?.id||"";
+  currentPhoto=m?.photo||null;
+  currentThumbnail=m?.thumbnail||m?.photo||null;
+  $("formTitle").textContent=m?"Edit model":"Add a model";
+  fields.forEach(f=>{if($(f))$(f).value=m?.[f]??"";});
+  updatePhotoPreview();
+  updateDccFields();
+  showPage("form");
+}
+function updateDccFields(){
+  $("addressWrap").classList.toggle("hidden",!["DCC Fitted","DCC Sound"].includes($("dcc").value));
+  $("socketWrap").classList.toggle("hidden",$("dcc").value!=="DCC Ready");
+}
+function formData(){
+  const m={};
+  fields.forEach(f=>m[f]=$(f).value);
+  m.price=Number(m.price||0);m.value=Number(m.value||0);
+  m.id=$("editId").value||crypto.randomUUID();
+  m.photo=currentPhoto;m.thumbnail=currentThumbnail;
+  m.updated=new Date().toISOString();
+  return m;
+}
+$("dcc").addEventListener("change",updateDccFields);
+$("modelForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  try{const m=formData();await saveModel(m);await refresh();showPage("collection");toast("Model saved");}
+  catch(err){alert("Could not save this model: "+err.message);}
+});
+function updatePhotoPreview(){
+  const p=$("photoPreview");
+  if(currentPhoto){p.src=currentPhoto;p.classList.remove("hidden");$("removePhoto").classList.remove("hidden");}
+  else{p.removeAttribute("src");p.classList.add("hidden");$("removePhoto").classList.add("hidden");}
+}
+function clearPhoto(){
+  currentPhoto=null;currentThumbnail=null;
+  $("cameraPhoto").value="";$("galleryPhoto").value="";
+  updatePhotoPreview();
+}
+function openCamera(){$("cameraPhoto").click();}
+function openGallery(){$("galleryPhoto").click();}
+function compressImage(file,max,q){
+  return new Promise((resolve,reject)=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const scale=Math.min(1,max/Math.max(img.width,img.height));
+      const w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
+      const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+      const context=canvas.getContext("2d");
+      if(!context){URL.revokeObjectURL(url);reject(new Error("Image canvas unavailable"));return;}
+      context.drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
+      try{resolve(canvas.toDataURL("image/jpeg",q));}catch(e){reject(e);}
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Image could not be read"));};
+    img.src=url;
+  });
+}
+async function processPhoto(event){
+  const file=event.target.files?.[0];if(!file)return;
+  if(!file.type.startsWith("image/")){toast("Please select an image");event.target.value="";return;}
+  try{
+    currentPhoto=await compressImage(file,1200,.8);
+    currentThumbnail=await compressImage(file,320,.65);
+    updatePhotoPreview();toast("Photograph added successfully");
+  }catch(err){console.error(err);toast("Unable to process photograph");}
+  event.target.value="";
+}
+$("cameraPhoto").addEventListener("change",processPhoto);
+$("galleryPhoto").addEventListener("change",processPhoto);
+
+function placeholder(){
+  return "data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88"><rect width="100%" height="100%" fill="#e9edef"/><text x="50%" y="54%" text-anchor="middle" fill="#71818a" font-size="12">No photo</text></svg>');
+}
+function visibleModels(){
+  const q=$("search").value.toLowerCase().trim();
+  return models.filter(m=>{
+    const text=[m.runningNumber,m.name,m.className,m.catalogue,m.notes,m.manufacturer,m.livery].join(" ").toLowerCase();
+    if(q&&!text.includes(q))return false;
+    return Object.entries(filters).every(([k,v])=>!v||m[k]===v);
+  });
+}
+function render(){
+  const list=visibleModels();
+  $("items").innerHTML="";
+  $("sLoco").textContent=list.filter(m=>m.category==="Locomotive").length;
+  $("sStock").textContent=list.filter(m=>m.category!=="Locomotive").length;
+  $("sSpend").textContent=money(list.reduce((a,m)=>a+Number(m.price||0),0));
+  $("sValue").textContent=money(list.reduce((a,m)=>a+Number(m.value||0),0));
+  if(!list.length){$("items").innerHTML='<div class="empty">No models found.<br>Tap Add to catalogue your first model.</div>';return;}
+  list.sort((a,b)=>(a.runningNumber||"").localeCompare(b.runningNumber||"",undefined,{numeric:true}));
+  for(const m of list){
+    const el=document.createElement("article");el.className="item";
+    const img=document.createElement("img");img.className="thumb";img.alt="Model photo";
+    img.src=m.thumbnail||m.photo||placeholder();
+    if(m.photo){img.tabIndex=0;img.setAttribute("role","button");img.addEventListener("click",()=>openPhoto(m.photo));img.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")openPhoto(m.photo);});}
+    el.appendChild(img);
+    const info=document.createElement("div");info.className="item-info";
+    const title=[m.runningNumber,m.name].filter(Boolean).join(" · ")||m.className||"Unnamed model";
+    info.innerHTML=`<h3>${esc(title)}</h3><p>${esc(m.className)} · ${esc(m.manufacturer)} · ${esc(m.catalogue)}</p><p>${esc(m.category)} · ${esc(m.livery)} · ${esc(m.era)}</p><p>${esc(m.dcc)} ${m.address?"· Address "+esc(m.address):""} · ${esc(m.boxed)}</p><p>Paid ${money(m.price)} · Value ${money(m.value)}</p><div class="item-actions"><button type="button" onclick="editItem('${esc(m.id)}')">Edit</button><button type="button" class="secondary" onclick="duplicateItem('${esc(m.id)}')">Duplicate</button><button type="button" class="danger" onclick="removeItem('${esc(m.id)}')">Delete</button></div>`;
+    el.appendChild(info);$("items").appendChild(el);
+  }
+}
+$("search").addEventListener("input",render);
+function editItem(id){const m=models.find(x=>x.id===id);if(m)showForm(m);}
+function duplicateItem(id){
+  const m=models.find(x=>x.id===id);if(!m)return;
+  const copy={...m,id:"",runningNumber:"",name:"",catalogue:"",price:0,value:0,date:"",boughtFrom:"",notes:"",address:"",photo:null,thumbnail:null};
+  showForm(copy);$("editId").value="";$("formTitle").textContent="Duplicate model – new item";
+}
+async function removeItem(id){if(confirm("Delete this model?")){await deleteModel(id);await refresh();toast("Model deleted");}}
+function openPhoto(src){$("largePhoto").src=src;$("photoViewer").classList.remove("hidden");}
+function closePhoto(){$("photoViewer").classList.add("hidden");$("largePhoto").removeAttribute("src");}
+
+function openFilters(){$("sheet").classList.remove("hidden");}
+function closeFilters(){$("sheet").classList.add("hidden");}
+function applyFilters(){
+  filters={category:$("fCategory").value,manufacturer:$("fManufacturer").value,era:$("fEra").value,dcc:$("fDcc").value,boxed:$("fBoxed").value};
+  closeFilters();render();
+}
+function resetFilters(){
+  ["fCategory","fManufacturer","fEra","fDcc","fBoxed"].forEach(x=>$(x).value="");
+  filters={};closeFilters();render();
+}
+function csvEscape(v){return '"'+String(v??"").replace(/"/g,'""')+'"';}
+function csvText(list){
+  const cols=[...fields];
+  return [cols.map(csvEscape).join(","),...list.map(m=>cols.map(k=>csvEscape(m[k])).join(","))].join("\r\n");
+}
+function download(blob,name){
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function exportCSV(){download(new Blob(["\uFEFF"+csvText(models)],{type:"text/csv;charset=utf-8"}),"oo-gauge-collection.csv");}
+function exportJSON(includePhotos){
+  const data=models.map(m=>{const x={...m};if(!includePhotos){delete x.photo;delete x.thumbnail;}return x;});
+  download(new Blob([JSON.stringify({app:"OO Gauge Colection V2",version:2,exported:new Date().toISOString(),models:data},null,2)],{type:"application/json"}),"oo-gauge-backup.json");
+}
+function exportExcel(){
+  if(typeof XLSX==="undefined"){alert("Excel library unavailable. Connect to the internet and reload the app.");return;}
+  const columns=[["Category","category"],["Manufacturer","manufacturer"],["Catalogue Number","catalogue"],["Class / Type","className"],["Running Number","runningNumber"],["Name","name"],["Livery","livery"],["UK Era","era"],["DCC Status","dcc"],["DCC Socket","socket"],["DCC Address","address"],["Coupling","coupling"],["Condition","condition"],["Boxed","boxed"],["Purchase Price (£)","price"],["Estimated Value (£)","value"],["Purchase Date","date"],["Bought From","boughtFrom"],["Storage Location","storage"],["Notes","notes"]];
+  const data=[columns.map(c=>c[0]),...models.map(m=>columns.map(([,key])=>m[key]??""))];
+  const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(data);
+  ws["!cols"]=columns.map((c,i)=>({wch:[18,18,18,18,16,20,22,12,16,15,13,18,15,18,17,18,16,22,20,45][i]}));
+  if(models.length)ws["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:models.length,c:columns.length-1}})};
+  for(let r=1;r<=models.length;r++)for(const c of [14,15]){const cell=XLSX.utils.encode_cell({r,c});if(ws[cell]){ws[cell].t="n";ws[cell].z='£#,##0.00';}}
+  XLSX.utils.book_append_sheet(wb,ws,"Collection");
+  const locos=models.filter(m=>m.category==="Locomotive").length;
+  const spend=models.reduce((s,m)=>s+Number(m.price||0),0),value=models.reduce((s,m)=>s+Number(m.value||0),0);
+  const summary=[["OO Gauge Colection V2"],["Collection Summary"],["Total Models",models.length],["Locomotives",locos],["Rolling Stock",models.length-locos],["Total Purchase Spend (£)",spend],["Estimated Collection Value (£)",value],["Export Date",new Date().toLocaleDateString("en-GB")]];
+  const ss=XLSX.utils.aoa_to_sheet(summary);ss["!cols"]=[{wch:34},{wch:22}];
+  ["B6","B7"].forEach(ref=>{if(ss[ref])ss[ref].z='£#,##0.00';});
+  XLSX.utils.book_append_sheet(wb,ss,"Summary");
+  XLSX.writeFile(wb,"OO_Gauge_Colection_V2.xlsx",{compression:true});
+  toast("Excel workbook exported");
+}
+async function importJSON(mode){
+  const file=$("jsonImport").files[0];if(!file){toast("Choose a JSON file first");return;}
+  try{
+    const data=JSON.parse(await file.text()),incoming=Array.isArray(data)?data:data.models;
+    if(!Array.isArray(incoming))throw Error("Invalid backup file");
+    if(mode==="replace"&&!confirm("Replace the entire collection with this backup?"))return;
+    if(mode==="replace"){
+      const t=db.transaction(STORE,"readwrite");t.objectStore(STORE).clear();
+      await new Promise((res,rej)=>{t.oncomplete=res;t.onerror=()=>rej(t.error);});
+    }
+    const existing=mode==="merge"?new Map(models.map(m=>[m.id,m])):new Map();
+    for(const item of incoming){const id=item.id||crypto.randomUUID();await saveModel({...item,id});}
+    await refresh();$("jsonImport").value="";toast("JSON import complete");
+  }catch(e){alert("Could not import JSON: "+e.message);}
+}
+function normaliseHeader(value){return String(value??"").toLowerCase().replace(/[^a-z0-9]/g,"");}
+function findColumn(headers,aliases){
+  const normalised=headers.map(normaliseHeader);
+  for(const alias of aliases){const i=normalised.indexOf(normaliseHeader(alias));if(i!==-1)return i;}
+  return -1;
+}
+function excelDate(value){
+  if(!value)return "";
+  if(value instanceof Date&&!isNaN(value))return value.getFullYear()+"-"+String(value.getMonth()+1).padStart(2,"0")+"-"+String(value.getDate()).padStart(2,"0");
+  if(typeof value==="number"&&typeof XLSX!=="undefined"){
+    const d=XLSX.SSF.parse_date_code(value);
+    if(d)return [d.y,String(d.m).padStart(2,"0"),String(d.d).padStart(2,"0")].join("-");
+  }
+  const parsed=new Date(value);
+  return isNaN(parsed.getTime())?"":parsed.getFullYear()+"-"+String(parsed.getMonth()+1).padStart(2,"0")+"-"+String(parsed.getDate()).padStart(2,"0");
+}
+function excelNumber(value){
+  if(typeof value==="number")return value;
+  const n=Number(String(value??"").replace(/[£,$\s]/g,"").replace(/,/g,""));
+  return Number.isFinite(n)?n:0;
+}
+function mapExcelRow(headers,row,sheetName){
+  const get=(...aliases)=>{const i=findColumn(headers,aliases);return i<0?"":row[i]??"";};
+  const power=String(get("Power Status","DCC Status","DCC")).toLowerCase();
+  let dcc="DC";
+  if(power.includes("sound"))dcc="DCC Sound";else if(power.includes("fitted"))dcc="DCC Fitted";else if(power.includes("ready"))dcc="DCC Ready";
+  const noteParts=[get("Designer"),get("Wheel Type"),get("Decoder Type"),get("Decoder MNFTR"),get("Sound Type"),get("Notes")].filter(Boolean);
+  const sn=sheetName.toLowerCase();
+  let category=get("Category");
+  if(!category){
+    if(sn.includes("steam")||sn.includes("diesel")||sn.includes("loco"))category="Locomotive";
+    else if(sn.includes("coach"))category="Coach";
+    else if(sn.includes("wagon"))category="Wagon";
+    else if(sn.includes("unit"))category="Multiple Unit";
+    else category="Locomotive";
+  }
+  const validCategories=["Locomotive","Coach","Wagon","Multiple Unit","Departmental"];
+  if(!validCategories.includes(category))category="Locomotive";
+  const validManufacturers=["Hornby","Bachmann","Accurascale","Dapol","Heljan","Rapido","Cavalex","Revolution","Hattons","Other"];
+  const manufacturer=get("Manufacturer")||"Other";
+  return {
+    id:crypto.randomUUID(),category,manufacturer:validManufacturers.includes(manufacturer)?manufacturer:"Other",
+    catalogue:String(get("Catalogue / R-number","Catalogue Number","Cat No","Catalogue")),
+    className:String(get("Class / Type","Class","Type")),
+    runningNumber:String(get("Running Number","No","Number")),
+    name:String(get("Name")),livery:String(get("Livery")),era:String(get("UK Era","Era")),
+    dcc,socket:String(get("DCC Socket","Socket")),
+    address:String(get("DCC Address","DCC No","Address")),
+    coupling:String(get("Coupling","Coupling Type")),condition:String(get("Condition")),
+    boxed:String(get("Boxed","Boxed Status")),
+    price:excelNumber(get("Purchase Price (£)","Price Paid","Price")),
+    value:excelNumber(get("Estimated Value (£)","Estimated Value","Value")),
+    date:excelDate(get("Purchase Date","Date Purchased","Date")),
+    boughtFrom:String(get("Bought From","Purchased From")),storage:String(get("Storage Location","Storage")),
+    notes:noteParts.join(" | "),photo:null,thumbnail:null,updated:new Date().toISOString()
+  };
+}
+async function importExcel(){
+  const file=$("excelImport").files[0];if(!file){toast("Choose an Excel file first");return;}
+  if(typeof XLSX==="undefined"){alert("Excel library unavailable. Connect to the internet and reload.");return;}
+  try{
+    const buffer=await file.arrayBuffer();
+    const wb=XLSX.read(buffer,{type:"array",cellDates:true});
+    const imported=[];
+    for(const sheetName of wb.SheetNames){
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:"",raw:true});
+      const headerIndex=rows.findIndex(row=>{
+        const h=row.map(normaliseHeader);
+        return h.includes("class")&&(h.includes("no")||h.includes("number")||h.includes("runningnumber"));
+      });
+      if(headerIndex<0)continue;
+      const headers=rows[headerIndex];
+      for(const row of rows.slice(headerIndex+1)){
+        if(!row.some(v=>v!==""&&v!=null))continue;
+        const m=mapExcelRow(headers,row,sheetName);
+        if(!m.className&&!m.runningNumber)continue;
+        imported.push(m);
+      }
+    }
+    if(!imported.length)throw new Error("No recognisable model tables found. Check the column headings.");
+    const existingKeys=new Set(models.map(m=>[m.category,m.runningNumber,m.catalogue].join("|").toLowerCase()));
+    let added=0,skipped=0;
+    for(const m of imported){
+      const key=[m.category,m.runningNumber,m.catalogue].join("|").toLowerCase();
+      if(m.runningNumber&&existingKeys.has(key)){skipped++;continue;}
+      await saveModel(m);existingKeys.add(key);added++;
+    }
+    await refresh();$("excelImport").value="";
+    alert("Excel import complete!\n\nImported: "+added+"\nSkipped duplicates: "+skipped+"\nWorksheets checked: "+wb.SheetNames.length);
+  }catch(e){console.error(e);alert("Excel import failed:\n"+e.message);}
+}
+async function shareBlob(blob,name){
+  const file=new File([blob],name,{type:blob.type});
+  if(navigator.share&&navigator.canShare?.({files:[file]})){
+    try{await navigator.share({files:[file],title:name});return;}
+    catch(e){if(e.name==="AbortError")return;}
+  }
+  download(blob,name);
+}
+function shareJSON(){
+  const data={app:"OO Gauge Colection V2",version:2,models};
+  shareBlob(new Blob([JSON.stringify(data)],{type:"application/json"}),"oo-gauge-backup.json");
+}
+function shareCSV(){shareBlob(new Blob(["\uFEFF"+csvText(models)],{type:"text/csv;charset=utf-8"}),"oo-gauge-collection.csv");}
+function renderStats(){
+  const spend=models.reduce((a,m)=>a+Number(m.price||0),0),value=models.reduce((a,m)=>a+Number(m.value||0),0);
+  const locos=models.filter(m=>m.category==="Locomotive").length,stock=models.length-locos;
+  const dcc={};dccOptions.forEach(x=>dcc[x]=models.filter(m=>m.dcc===x).length);
+  $("statsDetails").innerHTML=`<p>Total models: <b>${models.length}</b></p><p>Locomotives: <b>${locos}</b></p><p>Rolling stock: <b>${stock}</b></p><p>Total purchase spend: <b>${money(spend)}</b></p><p>Estimated collection value: <b>${money(value)}</b></p><hr>${Object.entries(dcc).map(([k,v])=>`<p>${esc(k)}: <b>${v}</b></p>`).join("")}`;
+  if(navigator.storage?.estimate)navigator.storage.estimate().then(x=>{$("storageInfo").textContent=`Browser storage used: ${(x.usage/1048576).toFixed(1)} MB of ${(x.quota/1048576).toFixed(0)} MB estimated available.`;});
+}
+async function clearSamples(){
+  if(!confirm("Remove the three example models?"))return;
+  for(const m of models.filter(x=>x.sample))await deleteModel(m.id);
+  await refresh();toast("Sample models removed");
+}
+async function clearAll(){
+  if(!confirm("Permanently delete every model and photograph? Export a backup first if needed."))return;
+  const t=db.transaction(STORE,"readwrite");t.objectStore(STORE).clear();
+  await new Promise((res,rej)=>{t.oncomplete=res;t.onerror=()=>rej(t.error);});
+  await refresh();toast("Collection cleared");
+}
+const samples=[
+{id:"sample-a4",sample:true,category:"Locomotive",manufacturer:"Hornby",catalogue:"R3384",className:"A4 Pacific",runningNumber:"4468",name:"Mallard",livery:"LNER garter blue",era:"Era 3",dcc:"DCC Ready",socket:"8-pin",address:"",coupling:"Tension lock",condition:"Near Mint",boxed:"Original box",price:145,value:175,date:"2025-05-12",boughtFrom:"Model railway shop",storage:"Cabinet A",notes:"Example model – update or delete.",photo:null,thumbnail:null},
+{id:"sample-37",sample:true,category:"Locomotive",manufacturer:"Bachmann",catalogue:"32-380",className:"Class 37",runningNumber:"37025",name:"",livery:"BR Blue",era:"Era 7",dcc:"DCC Fitted",socket:"",address:"37",coupling:"NEM pocket",condition:"Good",boxed:"Original box",price:110,value:130,date:"2025-06-15",boughtFrom:"Model railway shop",storage:"Cabinet A",notes:"Example model – update or delete.",photo:null,thumbnail:null},
+{id:"sample-coach",sample:true,category:"Coach",manufacturer:"Hornby",catalogue:"R4892",className:"Mk1 BSK",runningNumber:"M35252",name:"",livery:"BR maroon",era:"Era 5",dcc:"DC",socket:"",address:"",coupling:"Tension lock",condition:"Good",boxed:"Original box",price:28,value:35,date:"2025-07-20",boughtFrom:"Online retailer",storage:"Stock box 1",notes:"Example rolling stock – update or delete.",photo:null,thumbnail:null}
+];
+async function init(){
+  options("category",categories,false);options("manufacturer",manufacturers,false);options("era",eras);
+  options("dcc",dccOptions,false);options("socket",sockets,false);options("coupling",couplings);
+  options("condition",conditions);options("boxed",boxes);
+  options("fCategory",categories);options("fManufacturer",manufacturers);options("fEra",eras);options("fDcc",dccOptions);options("fBoxed",boxes);
+  db=await openDB();models=await allModels();
+  if(!models.length){for(const m of samples)await saveModel(m);models=await allModels();}
+  render();
+  if("serviceWorker" in navigator&&location.protocol!=="file:"){
+    navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Service worker registration failed",err));
+  }
+}
+init().catch(e=>{console.error(e);alert("Could not open the catalogue database: "+e.message);});
+</script>
+</body>
+</html>
