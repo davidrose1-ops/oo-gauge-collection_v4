@@ -1,0 +1,23 @@
+
+{
+  "id": "./",
+  "name": "OO Gauge Collection V4",
+  "short_name": "OO Collection V4",
+  "description": "Offline UK OO gauge model railway collection catalogue",
+  "lang": "en-GB",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f4f5",
+  "theme_color": "#172b3a",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
