@@ -397,11 +397,11 @@ function exportExcel(){
   XLSX.utils.book_append_sheet(wb,ws,"Collection");
   const locos=models.filter(m=>m.category==="Locomotive").length;
   const spend=models.reduce((s,m)=>s+Number(m.price||0),0),value=models.reduce((s,m)=>s+Number(m.value||0),0);
-  const summary=[["OO Gauge Colection V2"],["Collection Summary"],["Total Models",models.length],["Locomotives",locos],["Rolling Stock",models.length-locos],["Total Purchase Spend (£)",spend],["Estimated Collection Value (£)",value],["Export Date",new Date().toLocaleDateString("en-GB")]];
+  const summary=[["OO Gauge Collection V4"],["Collection Summary"],["Total Models",models.length],["Locomotives",locos],["Rolling Stock",models.length-locos],["Total Purchase Spend (£)",spend],["Estimated Collection Value (£)",value],["Export Date",new Date().toLocaleDateString("en-GB")]];
   const ss=XLSX.utils.aoa_to_sheet(summary);ss["!cols"]=[{wch:34},{wch:22}];
   ["B6","B7"].forEach(ref=>{if(ss[ref])ss[ref].z='£#,##0.00';});
   XLSX.utils.book_append_sheet(wb,ss,"Summary");
-  XLSX.writeFile(wb,"OO_Gauge_Colection_V2.xlsx",{compression:true});
+  XLSX.writeFile(wb,"OO_Gauge_Collection_V4.xlsx",{compression:true});
   toast("Excel workbook exported");
 }
 async function importJSON(mode){
